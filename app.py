@@ -27,10 +27,22 @@ IMG_HEIGHT = 128
 MODEL_PATH = 'my_change_detection_model.h5'
 LEDGER_FILE = 'ledger.json' 
 
-# --- API KEY (Load from environment variable) ---
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+# --- API KEY (Load from environment variable or Streamlit secrets) ---
+# Try Streamlit secrets first (for Streamlit Cloud), then environment variable, then .env file
+GEMINI_API_KEY = None
+try:
+    # Check Streamlit secrets (for Streamlit Cloud deployment)
+    if hasattr(st, 'secrets') and 'GEMINI_API_KEY' in st.secrets:
+        GEMINI_API_KEY = st.secrets['GEMINI_API_KEY']
+except:
+    pass
+
+# If not found in secrets, try environment variable
 if not GEMINI_API_KEY:
-    st.error("⚠️ GEMINI_API_KEY not found. Please set it in your .env file or environment variables.")
+    GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+
+if not GEMINI_API_KEY:
+    st.error("⚠️ GEMINI_API_KEY not found. Please set it in your .env file, environment variables, or Streamlit secrets.")
     st.stop()
 
 # --- 2. Hashing & Ledger Functions (Same as before) ---
