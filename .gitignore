@@ -39,7 +39,7 @@ env/
 *.secret
 
 # Model files (optional - include if they're large)
-*.h5
+# *.h5  # Commented out to allow model file in repository
 *.pkl
 
 # Ledger files (optional - include if sensitive)
