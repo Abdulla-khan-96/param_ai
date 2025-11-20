@@ -89,6 +89,12 @@ def iou(y_true, y_pred):
 
 @st.cache_resource
 def load_tf_model(model_path):
+    if not TF_AVAILABLE or load_model is None:
+        st.error("TensorFlow is not available. Please install TensorFlow to use the model.")
+        return None
+    if not os.path.exists(model_path):
+        st.error(f"Model file not found: {model_path}. Please ensure the model file is in the same folder as app.py.")
+        return None
     try:
         model = load_model(
             model_path,
@@ -110,6 +116,8 @@ def preprocess_image(image_file):
     return img_array
 
 def run_prediction(model, img_a, img_b):
+    if model is None:
+        raise ValueError("Model is not loaded. Cannot run prediction.")
     input_a = preprocess_image(img_a) 
     input_b = preprocess_image(img_b)
     pred_mask = model.predict((input_a, input_b))
@@ -226,6 +234,14 @@ model = load_tf_model(MODEL_PATH)
 st.title("🛰️ PRAMAN AI : Analyse & Safeguard ISRO EO data 🌍")
 st.markdown("A demonstration of secure, multimodal vision capabilities for interpreting ISRO's Earth Observation data.")
 
+# Show warning if TensorFlow is not available
+if not TF_AVAILABLE:
+    st.warning("⚠️ **TensorFlow is not available.** The U-Net change detection model requires TensorFlow. "
+               "Please install TensorFlow using: `pip install tensorflow` (Note: TensorFlow requires Python 3.12 or earlier. "
+               "Python 3.14 is not yet supported by TensorFlow.)")
+elif model is None:
+    st.warning("⚠️ **Model could not be loaded.** Please check the error messages above.")
+
 # Initialize session state 
 if 'verified_A' not in st.session_state:
     st.session_state.verified_A = False
@@ -315,11 +331,17 @@ with tab1:
     can_run_unet = st.session_state.verified_A and st.session_state.verified_B and model
     
     if st.button("Run U-Net Change Analysis", use_container_width=True, type="primary", disabled=not can_run_unet):
-        with st.spinner("U-Net Model is analyzing visual changes..."):
-            mask, percent = run_prediction(model, before_file, after_file)
-            st.session_state.change_mask = mask
-            st.session_state.change_percent = percent
-            st.success("U-Net Analysis Complete! You can now generate an AI Insight in Tab 3.")
+        if model is None:
+            st.error("Model is not available. Please check the error messages above.")
+        else:
+            with st.spinner("U-Net Model is analyzing visual changes..."):
+                try:
+                    mask, percent = run_prediction(model, st.session_state.before_file, st.session_state.after_file)
+                    st.session_state.change_mask = mask
+                    st.session_state.change_percent = percent
+                    st.success("U-Net Analysis Complete! You can now generate an AI Insight in Tab 3.")
+                except Exception as e:
+                    st.error(f"Error during prediction: {e}")
     
     # Display U-Net results
     if st.session_state.change_mask is not None:
